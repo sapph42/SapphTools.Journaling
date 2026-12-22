@@ -9,7 +9,7 @@
         mc:Ignorable="d"
         Title="MainWindow" Height="800" Width="1200"
         SourceInitialized="Root_SourceInitialized"
-        Closing="Root_Closing">
+        Closing="Root_Closing" Icon="/SecureJournal-Lockbook-32.ico">
     <DockPanel>
         <Menu DockPanel.Dock="Top">
             <MenuItem Name="JournalMenu" Header="Journals">

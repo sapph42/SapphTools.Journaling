@@ -12,7 +12,13 @@
 	  <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	  <SatelliteResourceLanguage>en</SatelliteResourceLanguage>
 	<StartupObject>SapphTools.Journaling.Program</StartupObject>
+	<ApplicationIcon>SecureJournal-Lockbook-32.ico</ApplicationIcon>
+	<PackageIcon>SecureJournal-Lockbook-128.png</PackageIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="SecureJournal-Lockbook-32.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Credential\Credential.csproj" />
@@ -25,6 +31,13 @@
 	
     <ItemGroup>
 	    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <None Update="SecureJournal-Lockbook-128.png">
+        <Pack>True</Pack>
+        <PackagePath>\</PackagePath>
+      </None>
     </ItemGroup>
 
 </Project>
