@@ -4,7 +4,6 @@ using System.Data;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
-using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Windows;
@@ -85,28 +84,28 @@ internal class Session {
         Span<byte> clearBytes = [];
         try {
             try {
-            rawData = File.ReadAllBytes(JournalPath.FullName);
+                rawData = File.ReadAllBytes(JournalPath.FullName);
             } catch {
                 throw;
             }
             try {
-            clearBytes = Credential.Decrypt(rawData);
+                clearBytes = Credential.Decrypt(rawData);
             } catch {
                 throw new CredentialException("Failed to decrypt and deserialize database", CredentialExceptionReason.BadPassword);
             }
             try {
-            OpenConnection();
+                OpenConnection();
             } catch {
                 throw;
             }
             try {
-            SqliteApi.Deserialize(Connection, clearBytes);
+                SqliteApi.Deserialize(Connection, clearBytes);
             } catch {
                 throw new CredentialException("Failed to decrypt and deserialize database", CredentialExceptionReason.BadPassword);
             }
             try {
-            LoadJournalFromDb();
-        } catch {
+                LoadJournalFromDb();
+            } catch {
                 throw;
             }
         } catch {
