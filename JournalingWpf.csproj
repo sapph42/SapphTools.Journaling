@@ -11,6 +11,7 @@
 	<AssemblyName>SapphTools.Journaling</AssemblyName>
 	  <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	  <SatelliteResourceLanguage>en</SatelliteResourceLanguage>
+	<StartupObject>SapphTools.Journaling.Program</StartupObject>
   </PropertyGroup>
 
   <ItemGroup>
