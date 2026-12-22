@@ -1,9 +1,11 @@
 using Microsoft.Data.Sqlite;
 using SapphTools.Credential;
+using System.ComponentModel;
 using System.Data;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Windows;
@@ -11,7 +13,7 @@ using System.Windows.Interop;
 
 namespace SapphTools.Journaling;
 
-internal class Session {
+internal class Session : INotifyPropertyChanged {
     public SecureCred? Credential {
         get;
         private set {
@@ -25,11 +27,22 @@ internal class Session {
     public FileInfo? JournalPath { get; private set; }
     public SqliteConnection? Connection { get; private set; }
     public Journal? Journal { get; private set; }
+    public Exception? LastException {
+        get;
+        set {
+            if (field != value) {
+                field = value;
+                OnPropertyChanged();
+            }
+        }
+    }
 
     [MemberNotNullWhen(true, nameof(Credential), nameof(JournalPath), nameof(Connection))]
     public bool IsValid => Credential is not null && Credential.IsValid &&
         JournalPath is not null && 
         Connection is not null && Connection.State == ConnectionState.Open;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     public Session(Window owner) {
         Credential = new(new WindowInteropHelper(owner).Handle, "Enter your Journaling login");
@@ -72,7 +85,8 @@ internal class Session {
                 JournalPath = null;
                 Credential.Dispose();
                 Credential = null;
-                throw new OperationCanceledException("Journal creation was denied.");
+                LastException = new OperationCanceledException("Journal creation was denied.");
+                return;
             }
             Journal = [];
             Journal.PropertyChanged += Journal_PropertyChanged;
@@ -146,9 +160,10 @@ internal class Session {
         bool success = true;
         try {
             Commit();
-        } catch {
+        } catch (Exception ex) {
             success = false;
             if (!force) {
+                LastException = ex;
                 return false;
             }
         }
@@ -163,6 +178,12 @@ internal class Session {
         Connection?.Dispose();
         Connection = null;
         return success;
+    }
+
+    protected void OnPropertyChanged([CallerMemberName] string? propertyName = null) {
+        if (propertyName == nameof(LastException) && LastException is not null) {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
     }
 
     #region Private Methods
@@ -238,7 +259,11 @@ internal class Session {
         };
         cmd.Parameters.Add(id);
         cmd.ExecuteScalar();
-        Commit();
+        try {
+            Commit();
+        } catch (Exception ex) {
+            LastException = ex;
+        }
     }
     private void InsertEntry(JournalEntry entry) {
         if (Journal is null) {
@@ -262,9 +287,13 @@ internal class Session {
         SqliteParameter entryText = new("@entryText", SqliteType.Text) {
             Value = entry.Content
         };
-        cmd.Parameters.AddRange([id, created, modified, entryText]);
-        entry.Id = Convert.ToInt32(cmd.ExecuteScalar());
-        Commit();
+        try {
+            cmd.Parameters.AddRange([id, created, modified, entryText]);
+            entry.Id = Convert.ToInt32(cmd.ExecuteScalar());
+            Commit();
+        } catch (Exception ex) {
+            LastException = ex;
+        }
     }
     private void Journal_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) {
         switch (e.Action) {
@@ -317,9 +346,13 @@ internal class Session {
         SqliteParameter entryText = new("@entryText", SqliteType.Text) {
             Value = entry.Content
         };
-        cmd.Parameters.AddRange([id, modified, entryText]);
-        cmd.ExecuteScalar();
-        Commit();
+        try {
+            cmd.Parameters.AddRange([id, modified, entryText]);
+            cmd.ExecuteScalar();
+            Commit();
+        } catch (Exception ex) {
+            LastException = ex;
+        }
     }
     #endregion Private Methods
 }

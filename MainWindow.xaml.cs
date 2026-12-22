@@ -142,6 +142,7 @@ If this happens, you can create a new journal simply by logging in with a new us
             }
         }
         if (_session.IsValid) {
+            _session.PropertyChanged += Session_PropertyChanged;
             JournalMenu.IsEnabled = true;
             LoginMenu.IsEnabled = false;
             LogoutMenu.IsEnabled = true;
@@ -149,6 +150,8 @@ If this happens, you can create a new journal simply by logging in with a new us
             Rtf.IsUndoEnabled = true;
             Rtf.RichText = "";
             EnableRaisingEvents = true;
+        } else {
+            _session = null;
         }
     }
     private void Logout_Click(object? sender, RoutedEventArgs e) {
@@ -187,6 +190,17 @@ If this happens, you can create a new journal simply by logging in with a new us
         }
         DeleteEntry.IsEnabled = true;
     }
+    private void Session_PropertyChanged(object? sender, PropertyChangedEventArgs e) {
+        if (e.PropertyName == nameof(Session.LastException) && _session?.LastException is not null) {
+            MessageBox.Show(
+                $"An error occured during the last operation:\r\n{_session.LastException.Message}",
+                "Exception!",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error
+            );
+            _session.LastException = null;
+        }
+    }
     private bool TryLogout(bool quiet = false) {
         SaveEntry();
         bool continueLogout = true;
@@ -204,6 +218,7 @@ If this happens, you can create a new journal simply by logging in with a new us
         if (continueLogout) {
             EnableRaisingEvents = false;
             _timer.Stop();
+            _session?.PropertyChanged -= Session_PropertyChanged;
             _session = null;
             _activeEntry = null;
             JournalMenu.IsEnabled = false;
