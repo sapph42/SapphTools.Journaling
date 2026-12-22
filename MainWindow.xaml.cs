@@ -143,10 +143,14 @@ If this happens, you can create a new journal simply by logging in with a new us
         }
     }
     private void JournalList_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) {
-        if (_session is null || Entries.Count == 0 || JournalList.SelectedItem is not JournalEntry entry) {
+        Session? session = _session;
+        if (session is null || Entries.Count == 0 || JournalList.SelectedItem is not JournalEntry entry) {
             return;
         }
         SaveEntry();
+        if (_locking || !ReferenceEquals(session, _session)) {
+            return;
+        }
         _activeEntry = entry;
         Rtf.RichText = _activeEntry.Content;
         Rtf.IsUndoEnabled = false;
@@ -203,6 +207,9 @@ If this happens, you can create a new journal simply by logging in with a new us
         DeleteEntry.IsEnabled = false;
     }
     private void OnTerminateSession(LogoutReason reason) {
+        if (_locking) {
+            return;
+        }
         _locking = true;
         msgBox?.Panic();
         Cover.Visibility = Visibility.Visible;
