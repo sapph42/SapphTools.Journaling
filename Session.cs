@@ -134,9 +134,12 @@ internal class Session {
             fs.Close();
             File.Move(tempPath, JournalPath.FullName, overwrite: true);
         } catch {
-            if (File.Exists(tempPath)) {
+            try {
                 File.Delete(tempPath);
+            } catch (Exception ex) {
+                Debug.WriteLine(ex);
             }
+            throw;
         }
     }
     public bool Release(bool force = false) {
