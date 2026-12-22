@@ -211,9 +211,12 @@ If this happens, you can create a new journal simply by logging in with a new us
             return;
         }
         _locking = true;
-        msgBox?.Panic();
         Cover.Visibility = Visibility.Visible;
         SensitiveArea.Visibility = Visibility.Hidden;
+        try {
+            _timer.Stop();
+            msgBox?.Panic();
+        } catch { }
         _ = TryLogout(reason);
     }
     private void Rtf_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) {
