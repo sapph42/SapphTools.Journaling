@@ -6,6 +6,7 @@ namespace SapphTools.Journaling;
 /// Interaction logic for TimedMessageBox.xaml
 /// </summary>
 public partial class TimedMessageBox : Window {
+    private DispatcherTimer timer;
     public required string Message { get; init; }
     public string Caption { get; init; } = string.Empty;
     public MessageBoxButton Buttons { get; init; } = MessageBoxButton.OK;
@@ -14,20 +15,24 @@ public partial class TimedMessageBox : Window {
     public MessageBoxResult Result { get; private set; } = MessageBoxResult.None;
     public TimedMessageBox() {
         InitializeComponent();
+        timer = new() {
+            Interval = TimeSpan.FromMilliseconds(Timeout),
+        };
     }
     public void Panic() {
         Close();
     }
+    private void Root_Closing(object sender, System.ComponentModel.CancelEventArgs e) {
+        timer.Stop();
+    }
     private void Root_Loaded(object sender, RoutedEventArgs e) {
-        DispatcherTimer t = new() {
-            Interval = TimeSpan.FromMilliseconds(Timeout),
-        };
-        t.Tick += Timer_Tick;
-        t.Start();
-        Result = MessageBox.Show(Message, Caption, Buttons, Image);
+        timer.Tick += Timer_Tick;
+        timer.Start();
+        Result = MessageBox.Show(this, Message, Caption, Buttons, Image);
+        Close();
     }
 
     private void Timer_Tick(object? sender, EventArgs e) {
-        Dispatcher.Invoke(new(Close));
+        Close();
     }
 }

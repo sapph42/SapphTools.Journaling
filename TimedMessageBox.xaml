@@ -7,5 +7,6 @@
         xmlns:local="clr-namespace:SapphTools.Journaling"
         mc:Ignorable="d"
         Loaded="Root_Loaded"
+        Closing="Root_Closing"
         Title="TimedMessageBox" Height="0" Width="0">
 </Window>
