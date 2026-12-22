@@ -115,6 +115,7 @@ internal class Session {
             Credential = null;
             throw;
         } finally {
+            CryptographicOperations.ZeroMemory(clearBytes);
             CryptographicOperations.ZeroMemory(rawData);
         }
     }
