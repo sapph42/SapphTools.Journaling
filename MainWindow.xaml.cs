@@ -79,7 +79,6 @@ If this happens, you can create a new journal simply by logging in with a new us
     public MainWindow() {
         InitializeComponent();
         Rtf.RichText = WelcomeMessage;
-        Rtf.TextChanged += Rtf_TextChanged;
         JournalMenu.IsEnabled = false;
         LogoutMenu.IsEnabled = false;
         _timer.Interval = new(0, 1, 0);
