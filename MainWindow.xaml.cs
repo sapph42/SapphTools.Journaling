@@ -279,7 +279,7 @@ If this happens, you can create a new journal simply by logging in with a new us
             JournalMenu.IsEnabled = false;
             LoginMenu.IsEnabled = true;
             LogoutMenu.IsEnabled = false;
-            Rtf.IsUndoEnabled = false;
+            Rtf.Reset();
             Entries = ReadOnlyJournal.Empty;
             Rtf.RichText = WelcomeMessage;
             _locking = false;
