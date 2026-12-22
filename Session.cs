@@ -84,17 +84,36 @@ internal class Session {
         byte[] rawData = [];
         Span<byte> clearBytes = [];
         try {
+            try {
             rawData = File.ReadAllBytes(JournalPath.FullName);
+            } catch {
+                throw;
+            }
+            try {
             clearBytes = Credential.Decrypt(rawData);
+            } catch {
+                throw new CredentialException("Failed to decrypt and deserialize database", CredentialExceptionReason.BadPassword);
+            }
+            try {
             OpenConnection();
+            } catch {
+                throw;
+            }
+            try {
             SqliteApi.Deserialize(Connection, clearBytes);
+            } catch {
+                throw new CredentialException("Failed to decrypt and deserialize database", CredentialExceptionReason.BadPassword);
+            }
+            try {
             LoadJournalFromDb();
         } catch {
-            CryptographicOperations.ZeroMemory(clearBytes);
+                throw;
+            }
+        } catch {
             JournalPath = null;
             Credential.Dispose();
             Credential = null;
-            throw new CredentialException("Failed to decrypt and deserialize database", CredentialExceptionReason.BadPassword);
+            throw;
         } finally {
             CryptographicOperations.ZeroMemory(rawData);
         }
