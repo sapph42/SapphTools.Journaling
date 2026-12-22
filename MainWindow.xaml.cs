@@ -8,8 +8,18 @@ using System.Windows.Threading;
 
 namespace SapphTools.Journaling;
 public partial class MainWindow : Window, INotifyPropertyChanged {
+    private enum LogoutReason {
+        UserRequested,
+        ApplicationClosing,
+        WorkstationLocked,
+        Timeout,
+        OsShutdown
+    }
     private const int NotifyForThisSession = 0;
     private const int SessionChangeMessage = 0x02b1;
+    private const int QueryEndSessionMessage = 0x0011;
+    private const int EndSessionMessage = 0x0016;
+    private const long EndSessionLogoffParam = 0x80000000L;
     private const int SessionLockParam = 0x7;
     private const string WelcomeMessage = """
 {\rtf1\ansi\ansicpg1252\deff0\nouicompat\deflang1033{\fonttbl{\f0\fnil\fcharset0 Segoe UI Variable Display;}}
@@ -45,6 +55,7 @@ If this happens, you can create a new journal simply by logging in with a new us
     private Journal? _journal => _session?.Journal;
     private readonly DispatcherTimer _timer = new();
     private readonly WindowInteropHelper _helper;
+    private bool _locking = false;
     internal JournalEntry? _activeEntry = null;
 
     [MemberNotNullWhen(true, nameof(_session), nameof(_journal))]
@@ -88,7 +99,7 @@ If this happens, you can create a new journal simply by logging in with a new us
         _helper = new(this);
     }
     private void Root_Closing(object sender, CancelEventArgs e) {
-        e.Cancel = !TryLogout();
+        e.Cancel = !TryLogout(LogoutReason.ApplicationClosing);
         if (!e.Cancel) {
             EnableRaisingEvents = false;
         }
@@ -155,7 +166,7 @@ If this happens, you can create a new journal simply by logging in with a new us
         }
     }
     private void Logout_Click(object? sender, RoutedEventArgs e) {
-        TryLogout();
+        TryLogout(LogoutReason.UserRequested);
     }
     private void NewEntry_Click(object sender, RoutedEventArgs e) {
         SaveEntry();
@@ -165,8 +176,12 @@ If this happens, you can create a new journal simply by logging in with a new us
         Rtf.IsUndoEnabled = true;
         DeleteEntry.IsEnabled = false;
     }
-    private void OnSessionLock() {
-        _ = TryLogout(quiet: true);
+    private void OnTerminateSession(LogoutReason reason) {
+        _locking = true;
+        msgBox?.Panic();
+        Cover.Visibility = Visibility.Visible;
+        SensitiveArea.Visibility = Visibility.Hidden;
+        _ = TryLogout(reason);
     }
     private void Rtf_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) {
         if (Rtf.RichText == WelcomeMessage || Rtf.IsNullOrWhiteSpace) {
@@ -191,7 +206,7 @@ If this happens, you can create a new journal simply by logging in with a new us
         DeleteEntry.IsEnabled = true;
     }
     private void Session_PropertyChanged(object? sender, PropertyChangedEventArgs e) {
-        if (e.PropertyName == nameof(Session.LastException) && _session?.LastException is not null) {
+        if (!_locking && e.PropertyName == nameof(Session.LastException) && _session?.LastException is not null) {
             MessageBox.Show(
                 $"An error occured during the last operation:\r\n{_session.LastException.Message}",
                 "Exception!",
@@ -201,7 +216,7 @@ If this happens, you can create a new journal simply by logging in with a new us
             _session.LastException = null;
         }
     }
-    private bool TryLogout(bool quiet = false) {
+    private bool TryLogout(LogoutReason reason) {
         SaveEntry();
         bool continueLogout = true;
         if (_session is not null && !_session.Release()) {
@@ -227,12 +242,24 @@ If this happens, you can create a new journal simply by logging in with a new us
             Rtf.IsUndoEnabled = false;
             Entries = ReadOnlyJournal.Empty;
             Rtf.RichText = WelcomeMessage;
+            _locking = false;
+            Cover.Visibility = Visibility.Hidden;
+            SensitiveArea.Visibility = Visibility.Visible;
         }
         return continueLogout;
     }
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) {
-        if (msg == SessionChangeMessage && wParam.ToInt32() == SessionLockParam) {
-            OnSessionLock();
+        switch (msg) {
+            case SessionChangeMessage:
+                if (wParam.ToInt32() == SessionLockParam) {
+                    OnTerminateSession(LogoutReason.WorkstationLocked);
+                }
+                break;
+            case EndSessionMessage:
+                if (wParam != IntPtr.Zero) {
+                    OnTerminateSession(LogoutReason.OsShutdown);
+                }
+                break;
         }
         return IntPtr.Zero;
     }
