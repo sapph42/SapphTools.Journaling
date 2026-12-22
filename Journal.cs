@@ -60,7 +60,6 @@ public class Journal : IEnumerable<JournalEntry>, INotifyPropertyChanged {
         return new(_entries);
     }
     public void Update(JournalEntry entry) {
-
         if (_entries.FirstOrDefault(e => ReferenceEquals(e, entry)) is JournalEntry foundEntry) {
             foundEntry.Content = entry.Content;
         } else {

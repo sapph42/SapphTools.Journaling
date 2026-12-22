@@ -51,7 +51,7 @@ If this happens, you can create a new journal simply by logging in with a new us
     internal bool HasJournal => _session is not null && _journal is not null;
 
     protected bool EnableRaisingEvents {
-        get => field;
+        get;
         set {
             if (value == field) {
                 return;
