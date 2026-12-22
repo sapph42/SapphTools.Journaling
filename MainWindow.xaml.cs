@@ -167,7 +167,7 @@ If this happens, you can create a new journal simply by logging in with a new us
         _ = TryLogout(quiet: true);
     }
     private void Rtf_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) {
-        if (Rtf.RichText == WelcomeMessage || _activeEntry is null || Rtf.IsNullOrWhiteSpace) {
+        if (Rtf.RichText == WelcomeMessage || Rtf.IsNullOrWhiteSpace) {
             _timer.Stop();
         } else {
             _timer.Start();
