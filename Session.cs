@@ -44,7 +44,7 @@ internal class Session : INotifyPropertyChanged {
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public Session(Window owner) {
+    public Session(MainWindow owner) {
         Credential = new(new WindowInteropHelper(owner).Handle, "Enter your Journaling login");
         if (!Credential.IsValid) {
             Credential?.Dispose();
@@ -76,12 +76,7 @@ internal class Session : INotifyPropertyChanged {
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), $"{hashString}.esj")
         );
         if (!JournalPath.Exists) {
-            MessageBoxResult resp = MessageBox.Show(
-                "No journal exists associated with that credential. Create a new one?",
-                "Existing journal not found",
-                MessageBoxButton.YesNo
-            );
-            if (resp != MessageBoxResult.Yes) {
+            if (!owner.AskForCreation()) {
                 JournalPath = null;
                 Credential.Dispose();
                 Credential = null;
