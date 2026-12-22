@@ -99,6 +99,18 @@ If this happens, you can create a new journal simply by logging in with a new us
         };
         _helper = new(this);
     }
+
+    internal bool AskForCreation() {
+        msgBox = new() {
+            Message = "No journal exists associated with that credential. Create a new one?",
+            Caption = "Existing journal not found",
+            Buttons = MessageBoxButton.YesNo,
+            Image = MessageBoxImage.Question
+        };
+        _ = msgBox.ShowDialog();
+        return msgBox.Result == MessageBoxResult.Yes;
+    }
+
     private void Root_Closing(object sender, CancelEventArgs e) {
         e.Cancel = !TryLogout(LogoutReason.ApplicationClosing);
         if (!e.Cancel) {
