@@ -85,8 +85,7 @@ internal class Session : INotifyPropertyChanged {
                 JournalPath = null;
                 Credential.Dispose();
                 Credential = null;
-                LastException = new OperationCanceledException("Journal creation was denied.");
-                return;
+                throw new OperationCanceledException("Journal creation was denied.");
             }
             Journal = [];
             Journal.PropertyChanged += Journal_PropertyChanged;
