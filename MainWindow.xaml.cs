@@ -248,7 +248,7 @@ If this happens, you can create a new journal simply by logging in with a new us
                 Timeout = 10_000
             };
             _ = msgBox.ShowDialog();
-            _session.LastException = null;
+            _session?.LastException = null;
         }
     }
     private bool TryLogout(LogoutReason reason) {
