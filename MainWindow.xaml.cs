@@ -56,6 +56,7 @@ If this happens, you can create a new journal simply by logging in with a new us
     private readonly DispatcherTimer _timer = new();
     private readonly WindowInteropHelper _helper;
     private bool _locking = false;
+    private TimedMessageBox? msgBox;
     internal JournalEntry? _activeEntry = null;
 
     [MemberNotNullWhen(true, nameof(_session), nameof(_journal))]
@@ -110,11 +111,15 @@ If this happens, you can create a new journal simply by logging in with a new us
     }
     private void DeleteEntry_Click(object sender, RoutedEventArgs e) {
         if (HasJournal && _activeEntry is not null) {
-            if (MessageBox.Show(
-                        "Are you sure? This action cannot be undone.",
-                        "Confirm Journal Entry Deletion",
-                        MessageBoxButton.YesNoCancel, MessageBoxImage.Warning
-                    ) != MessageBoxResult.Yes) {
+            msgBox = new() {
+                Message = "Are you sure? This action cannot be undone.",
+                Caption = "Confirm Journal Entry Deletion",
+                Buttons = MessageBoxButton.YesNoCancel,
+                Image = MessageBoxImage.Warning,
+                Timeout = 10_000
+            };
+            _ = msgBox.ShowDialog();
+            if (msgBox.Result != MessageBoxResult.Yes) {
                 return;
             }
             _journal.Remove(_activeEntry);
@@ -142,13 +147,22 @@ If this happens, you can create a new journal simply by logging in with a new us
             return;
         } catch (CredentialException ex) {
             if (ex.Reason == CredentialExceptionReason.NoUsername) {
-                MessageBox.Show("You must enter a username!");
+                msgBox = new() {
+                    Message = "You must enter a username!",
+                };
+                _ = msgBox.ShowDialog();
                 return;
             } else if (ex.Reason == CredentialExceptionReason.BadPassword) {
-                MessageBox.Show("Unable to decrypt a journal with that username/password combo.");
+                msgBox = new() {
+                    Message = "Unable to decrypt a journal with that username/password combo.",
+                };
+                _ = msgBox.ShowDialog();
                 return;
             } else {
-                MessageBox.Show("An error processing your login occured. Try restarting the application and trying again.");
+                msgBox = new() {
+                    Message = "An error processing your login occured. Try restarting the application and trying again.",
+                };
+                _ = msgBox.ShowDialog();
                 return;
             }
         }
@@ -207,12 +221,14 @@ If this happens, you can create a new journal simply by logging in with a new us
     }
     private void Session_PropertyChanged(object? sender, PropertyChangedEventArgs e) {
         if (!_locking && e.PropertyName == nameof(Session.LastException) && _session?.LastException is not null) {
-            MessageBox.Show(
-                $"An error occured during the last operation:\r\n{_session.LastException.Message}",
-                "Exception!",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error
-            );
+            msgBox = new() {
+                Message = $"An error occurred during the last operation:\r\n{_session.LastException.Message}",
+                Caption = "Exception!",
+                Buttons = MessageBoxButton.OK,
+                Image = MessageBoxImage.Error,
+                Timeout = 10_000
+            };
+            _ = msgBox.ShowDialog();
             _session.LastException = null;
         }
     }
@@ -220,12 +236,17 @@ If this happens, you can create a new journal simply by logging in with a new us
         SaveEntry();
         bool continueLogout = true;
         if (_session is not null && !_session.Release()) {
-            continueLogout = quiet || MessageBox.Show(
-                "Failed to save latest changes to disk. Continue logout and lose changes?",
-                "Journal Commit Failure",
-                MessageBoxButton.YesNoCancel,
-                MessageBoxImage.Warning
-            ) == MessageBoxResult.Yes;
+            if (reason == LogoutReason.UserRequested || reason == LogoutReason.ApplicationClosing) {
+                msgBox = new() {
+                    Message = "Failed to save latest changes to disk. Continue logout and lose changes?",
+                    Caption = "Journal Commit Failure",
+                    Buttons = MessageBoxButton.YesNoCancel,
+                    Image = MessageBoxImage.Warning,
+                    Timeout = 10_000
+                };
+                _ = msgBox.ShowDialog();
+                continueLogout = msgBox.Result == MessageBoxResult.Yes;
+            }
             if (continueLogout) {
                 _session.Release(force: true);
             }
