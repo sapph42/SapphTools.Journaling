@@ -43,8 +43,8 @@ If this happens, you can create a new journal simply by logging in with a new us
 
     private Session? _session;
     private Journal? _journal => _session?.Journal;
-    private DispatcherTimer _timer = new();
-    private WindowInteropHelper _helper;
+    private readonly DispatcherTimer _timer = new();
+    private readonly WindowInteropHelper _helper;
     internal JournalEntry? _activeEntry = null;
 
     [MemberNotNullWhen(true, nameof(_session), nameof(_journal))]
